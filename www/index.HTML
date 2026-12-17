@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>RacePad Controller</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body {
+      margin: 0;
+      background: #050507;
+      color: #e9ecf5;
+      font-family: system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 14px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 44px;
+    }
+    .icon-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 1px solid #2b2d38; background: #0d0e13; color: #cfd5e6;
+      display: grid; place-items: center; font-size: 18px;
+    }
+    .icon-btn.active { border-color: #9b6bff; color: #fff; box-shadow: 0 0 10px rgba(155,107,255,0.35); }
+    .connect-btn {
+      flex: 1; max-width: 340px; height: 38px; border-radius: 999px;
+      border: 1.5px solid #8a5cf6; background: #140f24; color: #c7b2ff;
+      font-weight: 700; letter-spacing: 2px; font-size: 13px;
+    }
+    .connect-btn.connected { border-color: #22c55e; color: #86efac; background: #0b2214; }
+    .gear-group { display: flex; gap: 8px; }
+    .gear-btn {
+      height: 36px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid #2b2d38; background: #0e0f14; color: #e2e6f0;
+      font-weight: 600; font-size: 13px;
+    }
+    .gear-btn:active { background: #261b40; border-color: #9b6bff; }
+
+    .main-area {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 82px 82px 1fr 82px 82px;
+      gap: 10px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    .axis-col {
+      height: 100%; max-height: 220px;
+      border: 1px solid #262834; border-radius: 42px;
+      background: #0a0b0f; position: relative; overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; padding-top: 12px;
+    }
+    .axis-label { font-size: 11px; letter-spacing: 1px; color: #cbd2e3; z-index: 2; }
+    .axis-val { font-size: 20px; font-weight: 700; color: #fff; margin-top: 4px; z-index: 2; }
+    .axis-fill {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 0%;
+      background: linear-gradient(to top, rgba(138,92,246,0.45), rgba(138,92,246,0.12));
+      pointer-events: none;
+    }
+
+    .center-wheel {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    }
+    .steer-box {
+      width: 170px; height: 105px; border-radius: 95px 95px 12px 12px;
+      border-top: 6px solid #f4f6fb; border-left: 3px solid #2a2d3a; border-right: 3px solid #2a2d3a;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding-bottom: 10px; background: radial-gradient(circle at 50% 100%, rgba(255,255,255,0.06), transparent 70%);
+    }
+    .steer-deg { font-size: 32px; font-weight: 700; line-height: 1; }
+    .steer-dir { font-size: 11px; color: #9aa2b8; margin-top: 2px; }
+    .racepad-pill {
+      border: 1px solid #2d303d; border-radius: 999px; padding: 6px 26px;
+      font-size: 12px; letter-spacing: 2px; color: #dce1ee; background: #0c0d12;
+    }
+    .lock-btn {
+      background: none; border: none; color: #9aa2b8; font-size: 18px; padding: 4px 10px;
+    }
+
+    .bottom-bar {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; height: 96px;
+    }
+    .bottom-left { display: flex; align-items: center; gap: 14px; }
+    .labeled-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: #9aa2b8; }
+
+.circle-btn {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 1px solid #2b2e3b; background: #0d0e14; color: #e5e9f2;
+      display: grid; place-items: center; font-size: 17px; font-weight: 700;
+    }
+    .circle-btn.pressed { background: #8a5cf6; color: #fff; border-color: #b794f4; }
+
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 42px); gap: 6px;
+      align-items: center; justify-items: center;
+    }
+    .face-cluster {
+      position: relative; width: 132px; height: 92px;
+    }
+    .face-cluster .circle-btn { position: absolute; width: 42px; height: 42px; }
+    .btn-y { top: 0; left: 45px; }
+    .btn-x { bottom: 0; left: 0; }
+    .btn-a { bottom: 0; left: 45px; }
+    .btn-b { bottom: 0; right: 0; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div style="display:flex;gap:10px;">
+      <button class="icon-btn" id="gyroBtn" title="Gyro Steering">⏻</button>
+      <button class="icon-btn" id="centerBtn" title="Calibrate Center">⌖</button>
+    </div>
+    <button class="connect-btn" id="connectBtn">CONNECT</button>
+    <div class="gear-group">
+      <button class="gear-btn" data-key="gear_down">GEAR ∨</button>
+      <button class="gear-btn" data-key="gear_up">GEAR ∧</button>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="axis-col" data-axis="hbrake">
+      <span class="axis-label">H-BRAKE</span>
+      <span class="axis-val" id="val-hbrake">0</span>
+      <div class="axis-fill" id="fill-hbrake"></div>
+    </div>
+    <div class="axis-col" data-axis="clutch">
+      <span class="axis-label">CLUTCH</span>
+      <span class="axis-val" id="val-clutch">0</span>
+      <div class="axis-fill" id="fill-clutch"></div>
+    </div>
+
+    <div class="center-wheel">
+      <div class="steer-box">
+        <div class="steer-deg" id="steerDeg">90°</div>
+        <div class="steer-dir" id="steerDir">R</div>
+      </div>
+      <div class="racepad-pill">• RACEPAD •</div>
+      <button class="lock-btn" id="lockBtn" title="Lock Layout">🔒</button>
+    </div>
+
+    <div class="axis-col" data-axis="brake">
+      <span class="axis-label">BRAKE</span>
+      <span class="axis-val" id="val-brake">0</span>
+      <div class="axis-fill" id="fill-brake"></div>
+    </div>
+    <div class="axis-col" data-axis="speed">
+      <span class="axis-label">SPEED</span>
+      <span class="axis-val" id="val-speed">0</span>
+      <div class="axis-fill" id="fill-speed"></div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-left">
+      <div class="labeled-btn">
+        <button class="circle-btn" data-key="lights">⎃</button>
+        <span>LIGHTS</span>
+      </div>
+      <div class="labeled-btn">
+        <button class="circle-btn" data-key="horn">📣</button>
+        <span>HORN</span>
+      </div>
+    </div>
+
+    <div class="dpad">
+      <div></div>
+      <button class="circle-btn" data-key="up">⌃</button>
+      <div></div>
+      <button class="circle-btn" data-key="left">‹</button>
+      <button class="circle-btn" data-key="down">⌄</button>
+      <button class="circle-btn" data-key="right">›</button>
+    </div>
+
+    <div style="display:flex;align-items:flex-end;gap:14px;">
+      <div class="face-cluster">
+        <button class="circle-btn btn-y" data-key="y">Y</button>
+        <button class="circle-btn btn-x" data-key="x">X</button>
+        <button class="circle-btn btn-a" data-key="a">A</button>
+        <button class="circle-btn btn-b" data-key="b">B</button>
+      </div>
+      <div class="labeled-btn">
+        <button class="circle-btn" data-key="cam">◎</button>
+        <span>CAM</span>
+      </div>
+      <div class="labeled-btn">
+        <button class="circle-btn" id="setupBtn">⚙</button>
+        <span>SETUP</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ws = null;
+    let gyroEnabled = false;
+    let gyroOffset = 0;
+    let currentSteerNorm = 0; // -1 to +1
+    const state = { hbrake: 0, clutch: 0, brake: 0, speed: 0 };
+
+function sendPacket(payload) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(payload));
+      }
+    }
+
+    document.getElementById("connectBtn").addEventListener("click", () => {
+      const ip = prompt("آدرس IP لپ‌تاپ را وارد کن (مثلاً 192.168.1.10):", localStorage.getItem("laptop_ip") || "");
+      if (!ip) return;
+      localStorage.setItem("laptop_ip", ip.trim());
+      ws = new WebSocket(ws://${ip.trim()}:8765);
+      ws.onopen = () => {
+        const btn = document.getElementById("connectBtn");
+        btn.textContent = "CONNECTED";
+        btn.classList.add("connected");
+      };
+      ws.onclose = () => {
+        const btn = document.getElementById("connectBtn");
+        btn.textContent = "CONNECT";
+        btn.classList.remove("connected");
+      };
+    });
+
+    // محورهای عمودی (H-BRAKE, CLUTCH, BRAKE, SPEED)
+    document.querySelectorAll(".axis-col").forEach(col => {
+      const axis = col.dataset.axis;
+      const updateFromTouch = (e) => {
+        const rect = col.getBoundingClientRect();
+        const y = e.touches[0].clientY;
+        let pct = Math.round(((rect.bottom - y) / rect.height) * 100);
+        pct = Math.max(0, Math.min(100, pct));
+        state[axis] = pct;
+        document.getElementById(val-${axis}).textContent = pct;
+        document.getElementById(fill-${axis}).style.height = ${pct}%;
+        sendPacket({ type: "axis", axis, value: pct / 100 });
+      };
+      col.addEventListener("touchstart", updateFromTouch);
+      col.addEventListener("touchmove", updateFromTouch);
+      col.addEventListener("touchend", () => {
+        if (axis === "hbrake" || axis === "clutch") {
+          state[axis] = 0;
+          document.getElementById(val-${axis}).textContent = 0;
+          document.getElementById(fill-${axis}).style.height = "0%";
+          sendPacket({ type: "axis", axis, value: 0 });
+        }
+      });
+    });
+
+    // دکمه‌ها
+    document.querySelectorAll("[data-key]").forEach(btn => {
+      const key = btn.dataset.key;
+      btn.addEventListener("touchstart", () => {
+        btn.classList.add("pressed");
+        sendPacket({ type: "btn", key, pressed: true });
+      });
+      btn.addEventListener("touchend", () => {
+        btn.classList.remove("pressed");
+        sendPacket({ type: "btn", key, pressed: false });
+      });
+    });
+
+    // ژیروسکوپ برای فرمان (چرخاندن گوشی در حالت افقی)
+    async function enableGyro() {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== "granted") return;
+      }
+      gyroEnabled = true;
+      document.getElementById("gyroBtn").classList.add("active");
+      window.addEventListener("deviceorientation", (e) => {
+        if (!gyroEnabled) return;
+        // در حالت Landscape معمولاً beta یا gamma زاویه کج شدن است
+        const tilt = (e.beta ?? 0) - gyroOffset;
+        const clamped = Math.max(-45, Math.min(45, tilt));
+        const deg = Math.round(Math.abs(clamped) * 2); // تا 90 درجه
+        document.getElementById("steerDeg").textContent = ${deg}°;
+        document.getElementById("steerDir").textContent = clamped >= 0 ? "R" : "L";
+        currentSteerNorm = clamped / 45; // -1 تا +1
+        sendPacket({ type: "steer", value: currentSteerNorm });
+      });
+    }
+
+    document.getElementById("gyroBtn").addEventListener("click", enableGyro);
+    document.getElementById("centerBtn").addEventListener("click", (e) => {
+      gyroOffset = gyroOffset; // در نسخه کامل‌تر مقدار فعلی زاویه ذخیره می‌شود
+      sendPacket({ type: "recenter" });
+    });
+  </script>
+</body>
+</html>
