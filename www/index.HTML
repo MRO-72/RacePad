@@ -203,6 +203,7 @@
     let ws = null;
     let gyroEnabled = false;
     let gyroOffset = 0;
+    let lastBeta = 0;
     let currentSteerNorm = 0; // -1 to +1
     const state = { hbrake: 0, clutch: 0, brake: 0, speed: 0 };
 
@@ -216,7 +217,7 @@ function sendPacket(payload) {
       const ip = prompt("آدرس IP لپ‌تاپ را وارد کن (مثلاً 192.168.1.10):", localStorage.getItem("laptop_ip") || "");
       if (!ip) return;
       localStorage.setItem("laptop_ip", ip.trim());
-      ws = new WebSocket(ws://${ip.trim()}:8765);
+      ws = new WebSocketws//${ip.trim()}:8765);
       ws.onopen = () => {
         const btn = document.getElementById("connectBtn");
         btn.textContent = "CONNECTED";
@@ -238,8 +239,8 @@ function sendPacket(payload) {
         let pct = Math.round(((rect.bottom - y) / rect.height) * 100);
         pct = Math.max(0, Math.min(100, pct));
         state[axis] = pct;
-        document.getElementById(val-${axis}).textContent = pct;
-        document.getElementById(fill-${axis}).style.height = ${pct}%;
+        document.getElementById(val-{axis}).textContent = pct;
+        document.getElementById(fill-{axis}).style.height = {pct};
         sendPacket({ type: "axis", axis, value: pct / 100 });
       };
       col.addEventListener("touchstart", updateFromTouch);
@@ -247,8 +248,8 @@ function sendPacket(payload) {
       col.addEventListener("touchend", () => {
         if (axis === "hbrake" || axis === "clutch") {
           state[axis] = 0;
-          document.getElementById(val-${axis}).textContent = 0;
-          document.getElementById(fill-${axis}).style.height = "0%";
+          document.getElementById(val-{axis}).textContent = 0;
+          document.getElementById(fill-{axis}).style.height = "0%";
           sendPacket({ type: "axis", axis, value: 0 });
         }
       });
@@ -277,11 +278,11 @@ function sendPacket(payload) {
       document.getElementById("gyroBtn").classList.add("active");
       window.addEventListener("deviceorientation", (e) => {
         if (!gyroEnabled) return;
-        // در حالت Landscape معمولاً beta یا gamma زاویه کج شدن است
-        const tilt = (e.beta ?? 0) - gyroOffset;
+        lastBeta = e.beta ?? 0;
+        const tilt = lastBeta - gyroOffset;
         const clamped = Math.max(-45, Math.min(45, tilt));
         const deg = Math.round(Math.abs(clamped) * 2); // تا 90 درجه
-        document.getElementById("steerDeg").textContent = ${deg}°;
+        document.getElementById("steerDeg").textContent = {deg};
         document.getElementById("steerDir").textContent = clamped >= 0 ? "R" : "L";
         currentSteerNorm = clamped / 45; // -1 تا +1
         sendPacket({ type: "steer", value: currentSteerNorm });
@@ -289,8 +290,8 @@ function sendPacket(payload) {
     }
 
     document.getElementById("gyroBtn").addEventListener("click", enableGyro);
-    document.getElementById("centerBtn").addEventListener("click", (e) => {
-      gyroOffset = gyroOffset; // در نسخه کامل‌تر مقدار فعلی زاویه ذخیره می‌شود
+    document.getElementById("centerBtn").addEventListener("click", () => {
+      gyroOffset = lastBeta;
       sendPacket({ type: "recenter" });
     });
   </script>
